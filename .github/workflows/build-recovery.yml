@@ -2,6 +2,9 @@ name: SONIWIYU Recovery Build
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - soniwiyu-twrp-recovery
 
 permissions:
   contents: read
@@ -28,7 +31,7 @@ jobs:
             lib32readline-dev lib32z1-dev libelf-dev liblz4-tool libncurses-dev \
             libssl-dev libxml2 libxml2-utils lzop pngcrush rsync schedtool \
             squashfs-tools xsltproc zip zlib1g-dev python3 python-is-python3 \
-            openjdk-11-jdk
+            openjdk-17-jdk
 
       - name: Install repo tool
         run: |
@@ -37,11 +40,11 @@ jobs:
           chmod +x "$HOME/bin/repo"
           echo "$HOME/bin" >> "$GITHUB_PATH"
 
-      - name: Initialize TWRP 12.1 source
+      - name: Initialize TeamWin 14.1 source
         run: |
           mkdir -p "$GITHUB_WORKSPACE/twrp"
           cd "$GITHUB_WORKSPACE/twrp"
-          repo init --depth=1 -u https://github.com/minimal-manifest-twrp/platform_manifest_twrp_aosp.git -b twrp-12.1
+          repo init --depth=1 -u https://github.com/minimal-manifest-twrp/platform_manifest_twrp_aosp.git -b twrp-14.1
           mkdir -p .repo/local_manifests
           cp "$GITHUB_WORKSPACE/manifests/soniwiyu.xml" .repo/local_manifests/soniwiyu.xml
 
@@ -50,12 +53,12 @@ jobs:
           cd "$GITHUB_WORKSPACE/twrp"
           repo sync -c --force-sync --no-clone-bundle --no-tags -j2
 
-      - name: Restrict device support to land and rolex
+      - name: Apply SONIWIYU device identity restriction
         run: |
           install -D -m 0755 "$GITHUB_WORKSPACE/patches/determine-device.sh" \
             "$GITHUB_WORKSPACE/twrp/device/xiaomi/mi8937/recovery/root/system/bin/determine-device.sh"
 
-      - name: Build recovery image
+      - name: Build TWRP 14.1 recovery image
         run: |
           cd "$GITHUB_WORKSPACE/twrp"
           export ALLOW_MISSING_DEPENDENCIES=true
@@ -81,7 +84,7 @@ jobs:
       - name: Upload SONIWIYU Recovery
         uses: actions/upload-artifact@v4
         with:
-          name: SONIWIYU-Recovery-land-rolex
+          name: SONIWIYU-Recovery-14.1-land-rolex
           path: |
             out/SONIWIYU-Recovery-mi8937.img
             out/SONIWIYU-Recovery-Flashable.zip
