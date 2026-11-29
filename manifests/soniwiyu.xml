@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<manifest>
+  <remote name="teamwin" fetch="https://github.com/TeamWin" />
+  <!--
+    Porting baseline:
+    TWRP framework: twrp-14.1
+    Existing Qualcomm device trees remain on android-12.1 because TeamWin
+    currently publishes no android-14.1 branches for these mi8937 trees.
+    Compatibility fixes will be maintained in this project after build checks.
+  -->
+  <project name="android_device_xiaomi_mi8937"
+           path="device/xiaomi/mi8937"
+           remote="teamwin"
+           revision="android-12.1" />
+  <project name="android_device_xiaomi_mithorium-common"
+           path="device/xiaomi/mithorium-common"
+           remote="teamwin"
+           revision="android-12.1" />
+  <project name="android_device_xiaomi_kernel-mithorium"
+           path="device/xiaomi/kernel-mithorium"
+           remote="teamwin"
+           revision="master" />
+</manifest>
