@@ -1,0 +1,88 @@
+#!/sbin/sh
+
+OUTFD="$2"
+ZIPFILE="$3"
+TMPDIR="/tmp/soniwiyu-recovery"
+
+ui_print() {
+  echo "ui_print $1" > "/proc/self/fd/$OUTFD"
+  echo "ui_print" > "/proc/self/fd/$OUTFD"
+}
+
+abort() {
+  ui_print "ERROR: $1"
+  exit 1
+}
+
+getprop_first() {
+  for key in "$@"; do
+    value="$(getprop "$key" 2>/dev/null)"
+    if [ -n "$value" ]; then
+      echo "$value"
+      return 0
+    fi
+  done
+  return 1
+}
+
+ui_print "SONIWIYU Recovery installer"
+ui_print "No AnyKernel3 is used."
+
+MODEL=""
+if [ -r /sys/firmware/devicetree/base/model ]; then
+  MODEL="$(tr -d '\000' < /sys/firmware/devicetree/base/model 2>/dev/null)"
+fi
+
+DEVICE=""
+case "$MODEL" in
+  "Qualcomm Technologies, Inc. MSM8937-PMI8950 QRD SKU1")
+    DEVICE="land"
+    ;;
+  "Qualcomm Technologies, Inc. MSM8917-PMI8937 QRD SKU5")
+    if [ -e /sys/class/leds/infrared/transmit ]; then
+      DEVICE="rolex"
+    fi
+    ;;
+esac
+
+if [ -z "$DEVICE" ]; then
+  PROP_DEVICE="$(getprop_first ro.product.device ro.build.product ro.product.vendor.device)"
+  case "$PROP_DEVICE" in
+    land|rolex) DEVICE="$PROP_DEVICE" ;;
+  esac
+fi
+
+case "$DEVICE" in
+  land) ui_print "Detected: Redmi 3S/3X (land)" ;;
+  rolex) ui_print "Detected: Redmi 4A (rolex)" ;;
+  *) abort "Unsupported or unidentified device. Only land and rolex are allowed." ;;
+esac
+
+PARTITION="/dev/block/bootdevice/by-name/recovery"
+[ -e "$PARTITION" ] || abort "Recovery partition not found: $PARTITION"
+
+mkdir -p "$TMPDIR" || abort "Cannot create temporary directory."
+rm -f "$TMPDIR/recovery.img"
+
+if command -v unzip >/dev/null 2>&1; then
+  unzip -p "$ZIPFILE" recovery.img > "$TMPDIR/recovery.img" 2>/dev/null
+elif [ -x /sbin/busybox ]; then
+  /sbin/busybox unzip -p "$ZIPFILE" recovery.img > "$TMPDIR/recovery.img" 2>/dev/null
+else
+  abort "No unzip utility is available in this recovery."
+fi
+
+[ -s "$TMPDIR/recovery.img" ] || abort "Recovery image is missing or invalid."
+
+IMAGE_SIZE="$(wc -c < "$TMPDIR/recovery.img" | tr -d ' ')"
+PARTITION_SIZE="$(blockdev --getsize64 "$PARTITION" 2>/dev/null)"
+if [ -n "$PARTITION_SIZE" ] && [ "$PARTITION_SIZE" -gt 0 ] 2>/dev/null; then
+  [ "$IMAGE_SIZE" -le "$PARTITION_SIZE" ] || abort "Image is larger than recovery partition."
+fi
+
+ui_print "Flashing recovery image..."
+dd if="$TMPDIR/recovery.img" of="$PARTITION" bs=4096 2>/dev/null || abort "Writing recovery partition failed."
+sync
+ui_print "SONIWIYU Recovery flash completed."
+ui_print "Reboot directly to Recovery for the first boot."
+exit 0
