@@ -69,7 +69,7 @@ jobs:
           install -m 0644 \
             "$GITHUB_WORKSPACE/twrp/out/target/product/mi8937/recovery.img" \
             "$GITHUB_WORKSPACE/out/SONIWIYU-Recovery-mi8937.img"
-          "$GITHUB_WORKSPACE/scripts/package-flashable.sh"
+          bash "$GITHUB_WORKSPACE/scripts/package-flashable.sh"
 
       - name: Validate outputs
         run: |
